@@ -3,16 +3,16 @@ use crate::models::DeviceOrm;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::fmt;
+use std::str::FromStr;
 use thiserror::Error;
+use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
 use url::Url;
 use uuid::Uuid;
-use tokio::io::{AsyncRead, AsyncWrite, AsyncReadExt, AsyncWriteExt};
-use std::str::FromStr;
 
-#[cfg(feature = "api")]
-use crate::Configuration;
 use crate::models::DriverMeta;
 use crate::models::LibraryOrm;
+#[cfg(feature = "api")]
+use crate::Configuration;
 
 #[derive(Debug, Clone)]
 pub struct InnerError {
@@ -116,13 +116,19 @@ impl<T: Payload> Payload for Json<T> {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
-struct JsonPayload<T> { header: CommandHeader, pub inner: T }
+struct JsonPayload<T> {
+    header: CommandHeader,
+    pub inner: T,
+}
 
 impl<T: Serialize + DeserializeOwned + Payload> WireFormat for Json<T> {
     type Inner = T;
     type Generic = serde_json::Value;
     fn encode(self, header: &CommandHeader) -> Result<Vec<u8>, CommandError> {
-        let payload = JsonPayload { header: header.clone(), inner: self.0 };
+        let payload = JsonPayload {
+            header: header.clone(),
+            inner: self.0,
+        };
         serde_json::to_vec(&payload).map_err(|e| {
             CommandError::SerializationError(InnerError {
                 protocol: None,
@@ -164,42 +170,44 @@ impl<RT: ResourceType + 'static, MT: ModeType + 'static, P: Payload + std::marke
 {
     type Format = Json<TypedCommand<P>>;
     async fn send(&mut self, command: Command<RT, MT, P>) -> Result<P::Output, CommandError> {
-        let base = Url::parse("http://localhost").map_err(|e| CommandError::TransportError(InnerError {
-            protocol: Some("HTTP".to_string()),
-            error_code: 0,
-            description: e.to_string(),
-        }))?;
+        let base = Url::parse("http://localhost").map_err(|e| {
+            CommandError::TransportError(InnerError {
+                protocol: Some("HTTP".to_string()),
+                error_code: 0,
+                description: e.to_string(),
+            })
+        })?;
         let request = match &Command::<RT, MT, P>::operation().mode {
             ModeEnum::Create => {
                 let url = command.route(&base)?;
                 log::info!("Sending POST request to URL: {}", url);
                 self.request(reqwest::Method::POST, url)
-            },
+            }
             ModeEnum::List => {
                 let url = command.route(&base)?;
                 log::info!("Sending GET request to URL: {}", url);
                 self.request(reqwest::Method::GET, url)
-            },
+            }
             ModeEnum::Get => {
                 let url = command.route(&base)?;
                 log::info!("Sending GET request to URL: {}", url);
                 self.request(reqwest::Method::GET, url)
-            },
+            }
             ModeEnum::Update => {
                 let url = command.route(&base)?;
                 log::info!("Sending PUT request to URL: {}", url);
                 self.request(reqwest::Method::PUT, url)
-            },
+            }
             ModeEnum::Delete => {
                 let url = command.route(&base)?;
                 log::info!("Sending DELETE request to URL: {}", url);
                 self.request(reqwest::Method::DELETE, url)
-            },
+            }
             ModeEnum::GetStatus => {
                 let url = command.route(&base)?;
                 log::info!("Sending GET request to URL: {}", url);
                 self.request(reqwest::Method::GET, url)
-            },
+            }
             ModeEnum::UpdateStatus => {
                 let url = command.route(&base)?;
                 log::info!("Sending PUT request to URL: {}", url);
@@ -228,43 +236,45 @@ impl<RT: ResourceType + 'static, MT: ModeType + 'static, P: Payload + std::marke
 {
     type Format = Json<TypedCommand<P>>;
     async fn send(&mut self, command: Command<RT, MT, P>) -> Result<P::Output, CommandError> {
-        let base = Url::parse(&self.base_path).map_err(|e| CommandError::TransportError(InnerError {
-            protocol: Some("HTTP".to_string()),
-            error_code: 0,
-            description: e.to_string(),
-        }))?;
+        let base = Url::parse(&self.base_path).map_err(|e| {
+            CommandError::TransportError(InnerError {
+                protocol: Some("HTTP".to_string()),
+                error_code: 0,
+                description: e.to_string(),
+            })
+        })?;
         log::info!("url: {}", base);
         let request = match &Command::<RT, MT, P>::operation().mode {
             ModeEnum::Create => {
                 let url = command.route(&base)?;
                 log::info!("Sending POST request to URL: {}", url);
                 self.request(reqwest::Method::POST, url)
-            },
+            }
             ModeEnum::List => {
                 let url = command.route(&base)?;
                 log::info!("Sending GET request to URL: {}", url);
                 self.request(reqwest::Method::GET, url)
-            },
+            }
             ModeEnum::Get => {
                 let url = command.route(&base)?;
                 log::info!("Sending GET request to URL: {}", url);
                 self.request(reqwest::Method::GET, url)
-            },
+            }
             ModeEnum::Update => {
                 let url = command.route(&base)?;
                 log::info!("Sending PUT request to URL: {}", url);
                 self.request(reqwest::Method::PUT, url)
-            },
+            }
             ModeEnum::Delete => {
                 let url = command.route(&base)?;
                 log::info!("Sending DELETE request to URL: {}", url);
                 self.request(reqwest::Method::DELETE, url)
-            },
+            }
             ModeEnum::GetStatus => {
                 let url = command.route(&base)?;
                 log::info!("Sending GET request to URL: {}", url);
                 self.request(reqwest::Method::GET, url)
-            },
+            }
             ModeEnum::UpdateStatus => {
                 let url = command.route(&base)?;
                 log::info!("Sending PUT request to URL: {}", url);
@@ -287,11 +297,16 @@ pub struct WasiTcp {
 }
 
 #[cfg(feature = "guest")]
-impl<F: WireFormat<Inner = P>, P: Payload, RT: ResourceType + 'static, MT: Metadata + 'static, P: Payload + 'static> TransportClient<RT, MT, P> for WasiTcp {
+impl<
+        F: WireFormat<Inner = P>,
+        P: Payload,
+        RT: ResourceType + 'static,
+        MT: Metadata + 'static,
+        P: Payload + 'static,
+    > TransportClient<RT, MT, P> for WasiTcp
+{
     type Format = F;
-    async fn send(&mut self, command: Command<RT, MT, P>) -> Result<P::Output, CommandError> {
-
-    }
+    async fn send(&mut self, command: Command<RT, MT, P>) -> Result<P::Output, CommandError> {}
 }
 
 pub trait CommandProcessor<P: Payload> {
@@ -308,7 +323,7 @@ pub enum ModeEnum {
     Update = 3,
     Delete = 4,
     GetStatus = 5,
-    UpdateStatus = 6
+    UpdateStatus = 6,
 }
 
 /// how numeric values are determined:
@@ -320,7 +335,6 @@ pub enum ModeEnum {
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Hash)]
 #[doc(hidden)]
 pub enum ResourceEnum {
-    
     Device = 0x00,
     DeviceEvents = 0x01,
     DeviceFiles = 0x02,
@@ -573,10 +587,14 @@ impl Payload for serde_json::Value {
     type Output = serde_json::Value;
 
     fn parent_id(&self) -> Option<Uuid> {
-        self.get("pid").and_then(|v| v.as_str()).and_then(|s| Uuid::parse_str(s).ok())
+        self.get("pid")
+            .and_then(|v| v.as_str())
+            .and_then(|s| Uuid::parse_str(s).ok())
     }
     fn unique_id(&self) -> Option<Uuid> {
-        self.get("uid").and_then(|v| v.as_str()).and_then(|s| Uuid::parse_str(s).ok())
+        self.get("uid")
+            .and_then(|v| v.as_str())
+            .and_then(|s| Uuid::parse_str(s).ok())
     }
 }
 
@@ -607,9 +625,15 @@ impl<P: Payload> Payload for TypedCommand<P> {
 impl<WF: WireFormat> TypedCommand<WF> {
     pub fn decode_generic(data: &[u8]) -> Result<TypedCommand<WF::Generic>, CommandError> {
         let (payload, header) = WF::decode(data)?;
-        Ok(TypedCommand::new(payload.into_generic(), header.resource, header.mode))
+        Ok(TypedCommand::new(
+            payload.into_generic(),
+            header.resource,
+            header.mode,
+        ))
     }
-    pub fn decode_specific<R: ResourceType, M: ModeType>(data: &[u8]) -> Result<Command<R, M, impl Payload>, CommandError> {
+    pub fn decode_specific<R: ResourceType, M: ModeType>(
+        data: &[u8],
+    ) -> Result<Command<R, M, impl Payload>, CommandError> {
         let header = WF::inspect_header(data)?;
         if header.resource != R::RESOURCE || header.mode != M::MODE {
             return Err(CommandError::InvalidRoute(format!(
@@ -647,10 +671,10 @@ impl<P: Payload> TypedCommand<P> {
                         Err(_) => return Err(CommandError::InvalidRoute(url.to_string())),
                     };
                     resource.parse_route(&parts[1..], url)
-                },
+                }
                 None => Err(CommandError::InvalidRoute(url.to_string())),
             }
-        }else{
+        } else {
             Err(CommandError::InvalidRoute(url.to_string()))
         }
     }
@@ -845,7 +869,9 @@ impl From<String> for GetBySlug {
 
 impl From<&str> for GetBySlug {
     fn from(slug: &str) -> Self {
-        Self { slug: slug.to_string() }
+        Self {
+            slug: slug.to_string(),
+        }
     }
 }
 
@@ -855,7 +881,6 @@ impl Payload for GetBySlug {
         None
     }
 }
-
 
 /// placeholder struct representing the status of a device, this is a placeholder until status is moved into this crate.
 

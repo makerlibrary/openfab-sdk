@@ -267,7 +267,6 @@ pub struct CreateDeviceGroup {
     pub room: Option<CreateRoom>,
 }
 
-
 /// Defines an individual configuration field exposed by a driver schema (e.g., IP address, API key, serial number).
 ///
 /// Used by makerspace dashboards and administrative UIs to auto-generate setup forms.

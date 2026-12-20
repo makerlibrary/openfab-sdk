@@ -4,7 +4,7 @@ use std::str::FromStr;
 use uuid::Uuid;
 
 #[cfg(feature = "fromform")]
-use rocket::form::{FromForm, FromFormField, ValueField, self};
+use rocket::form::{self, FromForm, FromFormField, ValueField};
 
 #[cfg(feature = "schema")]
 use rocket_okapi::okapi::{schemars, schemars::JsonSchema};
@@ -12,8 +12,7 @@ use rocket_okapi::okapi::{schemars, schemars::JsonSchema};
 use std::collections::HashMap;
 
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
-#[derive(Serialize, Deserialize, Debug, Clone)]
-#[derive(Default)]
+#[derive(Serialize, Deserialize, Debug, Clone, Default)]
 pub enum MaterialDB {
     #[default]
     Internal,
@@ -21,12 +20,14 @@ pub enum MaterialDB {
     External(String),
 }
 
-
 #[cfg(feature = "fromform")]
 #[rocket::async_trait]
 impl<'v> FromFormField<'v> for MaterialDB {
     fn from_value(field: ValueField<'v>) -> form::Result<'v, Self> {
-        Ok(field.value.parse::<MaterialDB>().expect("unreachable code trigger"))
+        Ok(field
+            .value
+            .parse::<MaterialDB>()
+            .expect("unreachable code trigger"))
     }
 }
 

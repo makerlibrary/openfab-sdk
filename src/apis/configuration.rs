@@ -215,14 +215,18 @@ impl Configuration {
     /// ```
     pub async fn current_user_info(&self) -> Result<UserInfo, crate::errors::SDKError> {
         let url = format!("{}/api/current-user-info", self.base_path);
-        Ok(
-            self.client.request(Method::GET, url)
-            .bearer_auth(self.bearer_access_token.clone().ok_or(crate::errors::SDKError::MissingBearerToken)?)
+        Ok(self
+            .client
+            .request(Method::GET, url)
+            .bearer_auth(
+                self.bearer_access_token
+                    .clone()
+                    .ok_or(crate::errors::SDKError::MissingBearerToken)?,
+            )
             .send()
             .await?
             .json()
-            .await?
-        )
+            .await?)
     }
     /// submits a login request returning the API key
     pub async fn login(

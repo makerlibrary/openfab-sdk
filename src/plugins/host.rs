@@ -13,7 +13,6 @@ pub mod converter {
     });
 }
 
-
 pub mod sanitizer {
     wasmtime::component::bindgen!({
         path: "wit",
