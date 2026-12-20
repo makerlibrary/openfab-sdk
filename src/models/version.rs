@@ -2,6 +2,7 @@ use std::cmp::Ordering;
 use std::fmt;
 use std::str::FromStr;
 use serde::{Serialize, Deserialize};
+use base64::prelude::*;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Hash, Copy)]
 #[serde(try_from = "String")]
@@ -119,7 +120,7 @@ impl HashBuilder {
     pub fn encode_hash(&self, hash: &[u8]) -> String {
         match self.encoding {
             Encoding::Hex => hex::encode(hash),
-            Encoding::Base64 => base64::encode(hash),
+            Encoding::Base64 => BASE64_STANDARD.encode(hash),
         }
     }
 
