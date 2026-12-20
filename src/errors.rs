@@ -14,6 +14,7 @@ pub enum SDKError {
     #[error("io error: {0}")]
     IOError(#[from] std::io::Error),
 
+    #[cfg(feature = "api")]
     #[error("api error: {0}")]
     APIError(#[from] crate::apis::Error<crate::apis::APIError>),
 

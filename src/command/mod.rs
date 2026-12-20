@@ -9,6 +9,7 @@ use uuid::Uuid;
 use tokio::io::{AsyncRead, AsyncWrite, AsyncReadExt, AsyncWriteExt};
 use std::str::FromStr;
 
+#[cfg(feature = "api")]
 use crate::Configuration;
 use crate::models::DriverMeta;
 use crate::models::LibraryOrm;
