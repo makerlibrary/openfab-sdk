@@ -338,7 +338,7 @@ mod tests {
                 return false;
             }
             // For testing, let's assume a valid file size matches 84 + (N * 50)
-            (total_file_size - 84) % 50 == 0
+            (total_file_size - 84).is_multiple_of(50)
         }
         fn info(&self) -> FormatInfo {
             format_info!(validate => "model/stl", "stl")

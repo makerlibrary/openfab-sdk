@@ -443,6 +443,53 @@ pub enum ParseUnitError {
     Power(#[from] ParsePowerUnitError),
 }
 
+
+pub struct UnitEntry {
+    pub name: &'static str,
+    pub entries: Vec<String>,
+}
+pub fn unit_list() -> HashMap<String, Vec<String>> {
+    let mut units = HashMap::new();
+
+    let time = TimeUnit::list()
+        .iter()
+        .map(|v| v.fullname().to_string())
+        .collect::<Vec<String>>();
+    units.insert("time".into(), time);
+
+    let length = LengthUnit::list()
+        .iter()
+        .map(|v| v.fullname().to_string())
+        .collect::<Vec<String>>();
+    units.insert("length".into(), length);
+
+    let area = AreaUnit::list()
+        .iter()
+        .map(|v| v.fullname().to_string())
+        .collect::<Vec<String>>();
+    units.insert("area".into(), area);
+
+    let volume = VolumeUnit::list()
+        .iter()
+        .map(|v| v.fullname().to_string())
+        .collect::<Vec<String>>();
+    units.insert("volume".into(), volume);
+
+    let weight = WeightUnit::list()
+        .iter()
+        .map(|v| v.fullname().to_string())
+        .collect::<Vec<String>>();
+    units.insert("weight".into(), weight);
+
+    let power = PowerUnit::list()
+        .iter()
+        .map(|v| v.fullname().to_string())
+        .collect::<Vec<String>>();
+    units.insert("power".into(), power);
+
+    units
+}
+
 // ==========================================
 // Unit Tests
 // ==========================================
@@ -669,50 +716,4 @@ mod tests {
 
         assert!(PowerUnit::from_str("horsepower").is_err());
     }
-}
-
-pub struct UnitEntry {
-    pub name: &'static str,
-    pub entries: Vec<String>,
-}
-pub fn unit_list() -> HashMap<String, Vec<String>> {
-    let mut units = HashMap::new();
-
-    let time = TimeUnit::list()
-        .iter()
-        .map(|v| v.fullname().to_string())
-        .collect::<Vec<String>>();
-    units.insert("time".into(), time);
-
-    let length = LengthUnit::list()
-        .iter()
-        .map(|v| v.fullname().to_string())
-        .collect::<Vec<String>>();
-    units.insert("length".into(), length);
-
-    let area = AreaUnit::list()
-        .iter()
-        .map(|v| v.fullname().to_string())
-        .collect::<Vec<String>>();
-    units.insert("area".into(), area);
-
-    let volume = VolumeUnit::list()
-        .iter()
-        .map(|v| v.fullname().to_string())
-        .collect::<Vec<String>>();
-    units.insert("volume".into(), volume);
-
-    let weight = WeightUnit::list()
-        .iter()
-        .map(|v| v.fullname().to_string())
-        .collect::<Vec<String>>();
-    units.insert("weight".into(), weight);
-
-    let power = PowerUnit::list()
-        .iter()
-        .map(|v| v.fullname().to_string())
-        .collect::<Vec<String>>();
-    units.insert("power".into(), power);
-
-    units
 }

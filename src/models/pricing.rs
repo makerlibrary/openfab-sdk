@@ -834,6 +834,6 @@ mod tests {
         assert_eq!(profile.power_unit, Some(PowerUnit::Kilowatt));
         assert!((profile.get_power().unwrap() - 3.5).abs() < 1e-6);
         assert!((profile.get_power_as(PowerUnit::Watt).unwrap() - 0.0035).abs() < 1e-6);
-        assert!((profile.get_power_as(PowerUnit::Milliwatt).unwrap() - 0.00_00035).abs() < 1e-3);
+        assert!((profile.get_power_as(PowerUnit::Milliwatt).unwrap() - 0.000_003_5).abs() < 1e-3);
     }
 }
