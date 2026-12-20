@@ -22,7 +22,7 @@ pub struct CreateDeviceModel {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
-pub struct DeviceModelInfo {
+pub struct DeviceModel {
     pub uid: Uuid,
     pub name: String,
     pub variants: Vec<String>,

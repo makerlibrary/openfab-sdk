@@ -23,6 +23,8 @@ pub use error_response2::*;
 //pub use search::*;
 pub mod settings;
 
+pub mod data;
+
 #[cfg(feature = "plugins")]
 mod plugins;
 #[cfg(feature = "plugins")]
