@@ -443,7 +443,6 @@ pub enum ParseUnitError {
     Power(#[from] ParsePowerUnitError),
 }
 
-
 pub struct UnitEntry {
     pub name: &'static str,
     pub entries: Vec<String>,
