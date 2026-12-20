@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  nix-flake:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: DeterminateSystems/nix-installer-action@main
+        with:
+          extra-conf: |
+            experimental-features = nix-command flakes
+        #
+
+      # Optional: enable if you push/pull from a Cachix binary cache
+      # - uses: cachix/cachix-action@v18
+      #   with:
+      #     name: your-cache-name
+      #     authToken: ${{ secrets.CACHIX_AUTH_TOKEN }}
+
+      - name: Check flake & build outputs
+        run: nix flake check --print-build-logs
+
+  ubuntu-cargo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system build deps (if needed)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends pkg-config libssl-dev clang cmake
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+        #
+
+      - uses: Swatinem/rust-cache@v2
+        #
+
+      - name: Formatting & lints
+        run: |
+          cargo fmt --check
+          cargo clippy --all-targets -- -D warnings
+
+      - name: Build & test
+        run: cargo test --locked --all-targets
