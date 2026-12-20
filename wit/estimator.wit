@@ -1,0 +1,44 @@
+package openfab:plugin@0.1.0;
+
+interface estimator {
+    record material-usage {
+        material-id: option<string>,
+        material-name: option<string>,
+        /// Mass in grams, when applicable (e.g., FDM/SLS).
+        mass-grams: option<f64>,
+        /// Volume in cubic centimeters / mL, when applicable (e.g., SLA/DLP).
+        volume-cm3: option<f64>,
+        /// Linear length in millimeters, when applicable.
+        length-mm: option<f64>,
+        /// Surface or sheet area in mm^2, when applicable (e.g., laser/vinyl).
+        area-mm2: option<f64>,
+    }
+
+    record estimate-request {
+        /// Format identifier such as "gcode", "bgcode", "3mf", "svg", "dxf".
+        input-format: string,
+        input-bytes: list<u8>,
+        device-uid: option<string>,
+        /// Optional slicer/machine profile overrides as JSON or key-value pairs.
+        profile-json: option<string>,
+    }
+
+    record estimate-report {
+        estimated-duration-seconds: option<u64>,
+        per-material: list<material-usage>,
+        warnings: list<string>,
+        extra-json: option<string>,
+    }
+
+    variant estimate-error {
+        unsupported-format(string),
+        invalid-input(string),
+        internal(string),
+    }
+
+    estimate: func(req: estimate-request) -> result<estimate-report, estimate-error>;
+}
+
+world estimator-plugin {
+    import estimator;
+}

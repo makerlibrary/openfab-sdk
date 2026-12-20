@@ -31,7 +31,7 @@ reqwest = { version = "0.13.5", features = ["stream", "query", "json"], optional
 uom = "0.38.0"
 livekit = { version = "0.10.0", optional = true }
 retina = { version = "0.4.21", optional = true }
-rocket-query = { git = "https://github.com/vivianlazaras/rocket-query" }
+#rocket-query = { git = "https://github.com/vivianlazaras/rocket-query" }
 paste = "1.0.15"
 ipp = { version = "8.0.0", optional = true }
 wasmparser = "0.263.0"
@@ -46,12 +46,15 @@ sha2 = "0.11.3"
 blake3 = "1.8.9"
 hex = "0.4.3"
 base64 = "0.23.1"
+wasmtime = { version = "51.0.2", optional = true }
+wit-bindgen = { version = "0.64.1", optional = true }
 
 [features]
 default = ["streaming", "fs", "api", "ipp"]
 schema = ["dep:rocket_okapi", "dep:okapi", "dep:schemars"]
 fromform = ["dep:rocket"]
 plugins = []
+host = ["plugins", "dep:wit-bindgen", "dep:wasmtime"]
 fs = ["tokio/fs"]
 api = ["dep:reqwest", "tokio/rt-multi-thread", "fs"]
 streaming = []
@@ -59,4 +62,3 @@ retina = ["streaming", "dep:retina"]
 livekit = ["streaming", "dep:livekit", "livekit-models"]
 livekit-models = []
 ipp = ["dep:ipp"]
-wasi = ["dep:wasip3"]

@@ -1,0 +1,37 @@
+package openfab:plugin@0.1.0;
+
+interface converter {
+    record format-spec {
+        /// Canonical format id or MIME/extension tag, e.g., "bgcode", "gcode", "3mf".
+        format: string,
+        variation: option<string>,
+    }
+
+    record convert-request {
+        source: format-spec,
+        target: format-spec,
+        data: list<u8>,
+        options-json: option<string>,
+    }
+
+    record converted-artifact {
+        target: format-spec,
+        filename-hint: option<string>,
+        data: list<u8>,
+        warnings: list<string>,
+    }
+
+    variant convert-error {
+        unsupported-pair,
+        malformed-source(string),
+        invalid-options(string),
+        internal(string),
+    }
+
+    supported-conversions: func() -> list<tuple<format-spec, format-spec>>;
+    convert: func(req: convert-request) -> result<converted-artifact, convert-error>;
+}
+
+world converter-plugin {
+    import converter;
+}

@@ -1,0 +1,46 @@
+package openfab:plugin@0.1.0;
+
+interface openfilament-source {
+    record filament-query {
+        brand: option<string>,
+        material-type: option<string>,
+        color-hex: option<string>,
+        diameter-mm: option<f32>,
+        updated-since-rfc3339: option<string>,
+        limit: option<u32>,
+        cursor: option<string>,
+    }
+
+    record filament-record {
+        id: string,
+        brand: string,
+        name: string,
+        material-type: string,
+        color-hex: option<string>,
+        density-g-cm3: option<f32>,
+        diameter-mm: option<f32>,
+        spool-weight-g: option<f32>,
+        nozzle-temp-c: option<u16>,
+        bed-temp-c: option<u16>,
+        metadata-json: option<string>,
+    }
+
+    record filament-page {
+        items: list<filament-record>,
+        next-cursor: option<string>,
+    }
+
+    variant source-error {
+        rate-limited(option<u32>),
+        unauthorized,
+        unavailable(string),
+        schema-mismatch(string),
+    }
+
+    query-filaments: func(query: filament-query) -> result<filament-page, source-error>;
+    get-filament: func(id: string) -> result<option<filament-record>, source-error>;
+}
+
+world openfilament-source-plugin {
+    import openfilament-source;
+}

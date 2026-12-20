@@ -1,0 +1,42 @@
+package openfab:plugin@0.1.0;
+
+interface sanitizer {
+    enum finding-severity {
+        info,
+        warning,
+        removed,
+        blocked,
+    }
+
+    record sanitization-finding {
+        code: string,
+        severity: finding-severity,
+        message: string,
+        location: option<string>,
+    }
+
+    record sanitize-request {
+        format: string,
+        data: list<u8>,
+        /// Optional strictness/policy profile name (e.g., "shared-farm", "strict").
+        policy: option<string>,
+    }
+
+    record sanitize-result {
+        data: list<u8>,
+        modified: bool,
+        findings: list<sanitization-finding>,
+    }
+
+    variant sanitize-error {
+        unsupported-format(string),
+        policy-rejected(list<sanitization-finding>),
+        parse-error(string),
+    }
+
+    sanitize: func(req: sanitize-request) -> result<sanitize-result, sanitize-error>;
+}
+
+world sanitizer-plugin {
+    import sanitizer;
+}

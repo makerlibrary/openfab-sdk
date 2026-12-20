@@ -1,0 +1,36 @@
+package openfab:plugin@0.1.0;
+
+interface device-model {
+    type uuid = string;
+    type string-list = list<string>;
+
+    record device-model {
+        uid: uuid,
+        name: string,
+        variants: string-list,
+        technology: option<string>,
+        family: option<string>,
+        bed-model: option<uuid>,
+        bed-texture: option<uuid>,
+        thumbnail: option<uuid>,
+        default-materials: string-list,
+    }
+
+    record device-catalog-entry {
+        model: device-model,
+        source-hint: option<string>,
+    }
+
+    variant device-error {
+        not-found(string),
+        invalid-data(string),
+        io(string),
+    }
+
+    /// Load one or more device definitions (e.g., from imported slicer profiles).
+    load-devices: func() -> result<list<device-catalog-entry>, device-error>;
+}
+
+world device-model-plugin {
+    import device-model;
+}

@@ -59,6 +59,9 @@ extern crate url;
 
 #[cfg(feature = "api")]
 pub mod apis;
+#[cfg(feature = "plugins")]
+pub mod plugins;
+
 pub mod command;
 pub mod errors;
 /// this module provides file validation and more comprehensive file type inference.
