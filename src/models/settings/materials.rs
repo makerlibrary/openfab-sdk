@@ -13,17 +13,14 @@ use std::collections::HashMap;
 
 #[cfg_attr(feature = "schema", derive(JsonSchema))]
 #[derive(Serialize, Deserialize, Debug, Clone)]
+#[derive(Default)]
 pub enum MaterialDB {
+    #[default]
     Internal,
     OpenFilamentDB,
     External(String),
 }
 
-impl Default for MaterialDB {
-    fn default() -> Self {
-        MaterialDB::Internal
-    }
-}
 
 #[cfg(feature = "fromform")]
 #[rocket::async_trait]

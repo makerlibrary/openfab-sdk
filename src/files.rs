@@ -170,6 +170,12 @@ impl FileTypeChecker {
     }
 }
 
+impl Default for FileTypeChecker {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 /// A declarative macro for quickly constructing [`FormatInfo`] values.
 ///
 /// # Examples

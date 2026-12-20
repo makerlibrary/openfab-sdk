@@ -55,6 +55,11 @@ pub enum CommandError {
 
     #[error("Transport error: {0}")]
     TransportError(InnerError),
+
+    #[error("Invalid resource: {0}")]
+    InvalidResource(u32),
+    #[error("Invalid mode: {0}")]
+    InvalidMode(u32),
 }
 
 impl CommandError {
@@ -129,13 +134,13 @@ impl<T: Serialize + DeserializeOwned + Payload> WireFormat for Json<T> {
 
     fn decode(data: &[u8]) -> Result<(Self, CommandHeader), CommandError> {
         let payload = serde_json::from_slice::<JsonPayload<T>>(data)
-            .map_err(|e| CommandError::from_deserialization_error(e))?;
+            .map_err(CommandError::from_deserialization_error)?;
         Ok((Self(payload.inner), payload.header))
     }
     fn inspect_header(data: &[u8]) -> Result<CommandHeader, CommandError> {
         serde_json::from_slice::<JsonPayload<serde_json::Value>>(data)
             .map(|payload| payload.header)
-            .map_err(|e| CommandError::from_deserialization_error(e))
+            .map_err(CommandError::from_deserialization_error)
     }
 
     fn into_inner(self) -> Self::Inner {
@@ -281,7 +286,7 @@ pub struct WasiTcp {
     socket: wasip3::sockets::types::TcpSocket,
 }
 
-#[cfg(feature = "wasi")]
+#[cfg(feature = "guest")]
 impl<F: WireFormat<Inner = P>, P: Payload, RT: ResourceType + 'static, MT: Metadata + 'static, P: Payload + 'static> TransportClient<RT, MT, P> for WasiTcp {
     type Format = F;
     async fn send(&mut self, command: Command<RT, MT, P>) -> Result<P::Output, CommandError> {
@@ -386,9 +391,9 @@ impl Operation {
         ((self.resource as u32) << 8) | (self.mode as u32)
     }
 
-    pub fn from_u16(value: u32) -> Result<Self, ()> {
-        let resource = ((value >> 8) & 0xFF) as u32;
-        let mode = (value & 0xFF) as u32;
+    pub fn from_u16(value: u32) -> Result<Self, CommandError> {
+        let resource = (value >> 8) & 0xFF;
+        let mode = value & 0xFF;
         let resource_enum = match resource {
             0x00 => ResourceEnum::Device,
             0x01 => ResourceEnum::DeviceEvents,
@@ -405,9 +410,9 @@ impl Operation {
             0x32 => ResourceEnum::Resin,
             0x311 => ResourceEnum::FilamentSize,
             0x321 => ResourceEnum::ResinColor,
-            _ => return Err(()),
+            _ => return Err(CommandError::InvalidResource(resource)),
         };
-        let mode_enum = ModeEnum::try_from(mode).map_err(|_| ())?;
+        let mode_enum = ModeEnum::try_from(mode).map_err(|_| CommandError::InvalidMode(mode))?;
         Ok(Self::new(resource_enum, mode_enum))
     }
 }
@@ -487,7 +492,8 @@ impl ResourceType for Library {
 }
 
 // Mode Markers
-struct Create;
+#[doc(hidden)]
+pub struct Create;
 impl ModeType for Create {
     const MODE: ModeEnum = ModeEnum::Create;
     fn route() -> &'static str {
@@ -504,7 +510,8 @@ impl ModeType for List {
     }
 }
 
-struct Get;
+#[doc(hidden)]
+pub struct Get;
 impl ModeType for Get {
     const MODE: ModeEnum = ModeEnum::Get;
     fn route() -> &'static str {
@@ -512,7 +519,8 @@ impl ModeType for Get {
     }
 }
 
-struct Update;
+#[doc(hidden)]
+pub struct Update;
 impl ModeType for Update {
     const MODE: ModeEnum = ModeEnum::Update;
     fn route() -> &'static str {
@@ -520,7 +528,8 @@ impl ModeType for Update {
     }
 }
 
-struct GetStatus;
+#[doc(hidden)]
+pub struct GetStatus;
 impl ModeType for GetStatus {
     const MODE: ModeEnum = ModeEnum::GetStatus;
     fn route() -> &'static str {
@@ -528,7 +537,8 @@ impl ModeType for GetStatus {
     }
 }
 
-struct UpdateStatus;
+#[doc(hidden)]
+pub struct UpdateStatus;
 impl ModeType for UpdateStatus {
     const MODE: ModeEnum = ModeEnum::UpdateStatus;
     fn route() -> &'static str {
@@ -536,7 +546,8 @@ impl ModeType for UpdateStatus {
     }
 }
 
-struct Delete;
+#[doc(hidden)]
+pub struct Delete;
 impl ModeType for Delete {
     const MODE: ModeEnum = ModeEnum::Delete;
     fn route() -> &'static str {
@@ -629,18 +640,18 @@ impl<P: Payload> TypedCommand<P> {
             // For now, we just log the path for debugging purposes
             log::info!("Parsing route: {}", url.path());
             let parts = route.split('/').collect::<Vec<_>>();
-            match parts.get(0) {
+            match parts.first() {
                 Some(val) => {
                     let resource = match ResourceEnum::from_str(val) {
                         Ok(res) => res,
                         Err(_) => return Err(CommandError::InvalidRoute(url.to_string())),
                     };
-                    return resource.parse_route(&parts[1..], url);
+                    resource.parse_route(&parts[1..], url)
                 },
-                None => return Err(CommandError::InvalidRoute(url.to_string())),
+                None => Err(CommandError::InvalidRoute(url.to_string())),
             }
         }else{
-            return Err(CommandError::InvalidRoute(url.to_string()));
+            Err(CommandError::InvalidRoute(url.to_string()))
         }
     }
 }
@@ -684,7 +695,7 @@ impl<R: ResourceType, M: ModeType, P: Payload> Command<R, M, P> {
     #[inline]
     pub fn new(payload: P) -> Self {
         Self {
-            payload: payload.into(),
+            payload,
             _marker: std::marker::PhantomData,
         }
     }
