@@ -1,7 +1,5 @@
-use openfab_sdk::command::ListDevices;
 #[cfg(feature = "api")]
 use openfab_sdk::Configuration;
-use openfab_sdk::{errors::SDKError, files::FileTypeChecker};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::str::FromStr;

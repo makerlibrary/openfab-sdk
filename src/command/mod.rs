@@ -276,7 +276,7 @@ impl<RT: ResourceType + 'static, MT: ModeType + 'static, P: Payload + std::marke
     }
 }
 
-#[cfg(feature = "wasi")]
+#[cfg(feature = "guest")]
 pub struct WasiTcp {
     socket: wasip3::sockets::types::TcpSocket,
 }
