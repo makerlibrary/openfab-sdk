@@ -1,8 +1,8 @@
-mod analytics;
+pub mod analytics;
 pub use analytics::*;
 
-mod materials;
+pub mod materials;
 pub use materials::*;
 
-mod devices;
+pub mod devices;
 pub use devices::*;
