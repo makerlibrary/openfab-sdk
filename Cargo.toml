@@ -17,7 +17,7 @@ url = "^2.5"
 uuid = { version = "^1.8", features = ["serde", "v4"] }
 #webreq = { version = "0.1.0", git = "https://github.com/vivianlazaras/webreq", features = ["serde"] }
 structopt = "0.3.26"
-tokio = { version = "1.54.0", features = ["rt","macros","io-util","time"], default-features = false }
+tokio = { version = "1.54.0", optional = true, features = ["macros","io-util","time"], default-features = false }
 rocket_okapi = { version = "0.9.0", optional = true }
 okapi = { version = "0.7.0", optional = true }
 schemars = { version = "0.8", optional = true, features = ["uuid1"]}
@@ -43,14 +43,14 @@ wasmtime = { version = "51.0.2", optional = true }
 wit-bindgen = { version = "0.64.1", optional = true }
 
 [features]
-default = ["streaming", "fs", "ipp"]
+default = []
 schema = ["dep:rocket_okapi", "dep:okapi", "dep:schemars"]
 fromform = ["dep:rocket"]
 plugins = []
 host = ["plugins", "dep:wit-bindgen", "dep:wasmtime", "dep:wasmparser"]
 guest = ["dep:wit-bindgen"]
-fs = ["tokio/fs"]
-api = ["dep:reqwest", "tokio/rt-multi-thread", "fs"]
+fs = ["dep:tokio"]
+api = ["dep:reqwest", "dep:tokio", "fs"]
 streaming = []
 retina = ["streaming", "dep:retina"]
 livekit = ["streaming", "dep:livekit", "livekit-models"]

@@ -64,6 +64,7 @@ pub mod plugins;
 pub mod command;
 pub mod errors;
 /// this module provides file validation and more comprehensive file type inference.
+#[cfg(feature = "fs")]
 pub mod files;
 #[cfg(feature = "ipp")]
 pub mod ipp;
